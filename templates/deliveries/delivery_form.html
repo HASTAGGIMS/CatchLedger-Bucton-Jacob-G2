@@ -52,11 +52,57 @@
           </div>
         {% endfor %}
       </div>
-      <p class="text-muted small mb-0">Price per kg is looked up automatically from the price rate effective on the landing date.</p>
+
+      <!-- ISS-07 fix: a hidden template row, cloned by JS below, so any number -->
+      <!-- of item rows can be added without saving first. -->
+      <div id="empty-item-row-template" class="d-none">
+        <div class="row align-items-start border-bottom py-2 item-row">
+          {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+          <div class="col-md-4">{% include "includes/_field.html" with field=formset.empty_form.species %}</div>
+          <div class="col-md-2">{% include "includes/_field.html" with field=formset.empty_form.grade %}</div>
+          <div class="col-md-3">{% include "includes/_field.html" with field=formset.empty_form.weight_kg %}</div>
+          <div class="col-md-2 pt-4">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-item-row">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="add-item-row" class="btn btn-sm btn-outline-secondary mt-2">
+        <i class="bi bi-plus-lg me-1"></i>Add Item
+      </button>
+      <p class="text-muted small mb-0 mt-2">Price per kg is looked up automatically from the price rate effective on the landing date.</p>
     </div>
   </div>
 
   <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Delivery</button>
   <a href="{% url 'deliveries:delivery_list' %}" class="btn btn-outline-secondary">Cancel</a>
 </form>
+
+<script>
+(function () {
+  "use strict";
+  var prefix = "{{ formset.prefix }}";
+  var totalFormsInput = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+  var rowsContainer = document.getElementById("item-rows");
+  var template = document.getElementById("empty-item-row-template").firstElementChild;
+  var addButton = document.getElementById("add-item-row");
+
+  addButton.addEventListener("click", function () {
+    var formIndex = parseInt(totalFormsInput.value, 10);
+    var newRow = template.cloneNode(true);
+    // Swap the "__prefix__" placeholder for the real, next form index.
+    newRow.innerHTML = newRow.innerHTML.split("__prefix__").join(formIndex);
+    rowsContainer.appendChild(newRow);
+    totalFormsInput.value = formIndex + 1;
+  });
+
+  rowsContainer.addEventListener("click", function (event) {
+    if (event.target.classList.contains("remove-item-row")) {
+      event.target.closest(".item-row").remove();
+      // Note: TOTAL_FORMS is left as-is; Django's formset simply treats the
+      // now-missing index as blank and skips it during validation.
+    }
+  });
+})();
+</script>
 {% endblock %}

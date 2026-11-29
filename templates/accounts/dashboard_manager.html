@@ -36,8 +36,9 @@
 
 <h2 class="h5 mb-3">Cooperative management</h2>
 <div class="row g-3">
-  {% include "includes/_module_card.html" with icon="bi-person-badge" title="Fishers & boats" text="Maintain member fisher and boat records." %}
-  {% include "includes/_module_card.html" with icon="bi-tags" title="Species & price rates" text="Set the price per kilogram by species and grade." %}
+  {% include "includes/_module_card.html" with icon="bi-person-badge" title="Fishers & boats" text="Maintain member fisher and boat records (via admin, until a dedicated screen is built)." url=fisher_admin_url %}
+  {% include "includes/_module_card.html" with icon="bi-tags" title="Species & price rates" text="Set the price per kilogram by species and grade (via admin, until a dedicated screen is built)." url=species_admin_url %}
+  {% include "includes/_module_card.html" with icon="bi-box-seam" title="Deliveries" text="View, search and manage catch deliveries." url=delivery_list_url %}
   {% include "includes/_module_card.html" with icon="bi-shop" title="Buyers" text="Manage buyer records and credit limits." %}
   {% include "includes/_module_card.html" with icon="bi-bar-chart-line" title="Reports" text="Landing summaries, earnings statements, buyer balances, species volume." %}
   {% include "includes/_module_card.html" with icon="bi-journal-check" title="Audit log" text="Review every correction made to deliveries and payouts." %}
