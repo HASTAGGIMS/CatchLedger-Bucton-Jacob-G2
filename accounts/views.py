@@ -70,7 +70,18 @@ def dashboard(request):
 
 @role_required(User.Role.RECORDER)
 def dashboard_recorder(request):
-    return render(request, "accounts/dashboard_recorder.html")
+    # ISS-03 fix: these cards now link to the real Deliveries pages instead
+    # of being permanently disabled "Coming soon" placeholders.
+    from django.urls import reverse
+
+    return render(
+        request,
+        "accounts/dashboard_recorder.html",
+        {
+            "delivery_create_url": reverse("deliveries:delivery_create"),
+            "delivery_list_url": reverse("deliveries:delivery_list"),
+        },
+    )
 
 
 @role_required(User.Role.CASHIER)
@@ -88,7 +99,19 @@ def dashboard_manager(request):
         inactive=Count("id", filter=Q(is_active=False)),
     )
     recent = User.objects.order_by("-date_joined")[:5]
-    return render(request, "accounts/dashboard_manager.html", {"counts": counts, "recent_users": recent})
+    from django.urls import reverse
+
+    return render(
+        request,
+        "accounts/dashboard_manager.html",
+        {
+            "counts": counts,
+            "recent_users": recent,
+            "delivery_list_url": reverse("deliveries:delivery_list"),
+            "fisher_admin_url": reverse("admin:deliveries_fisher_changelist"),
+            "species_admin_url": reverse("admin:deliveries_species_changelist"),
+        },
+    )
 
 
 # ------------------------------------------------------------------ profile (own profile only)
@@ -153,3 +176,14 @@ def user_edit(request, pk):
 # ------------------------------------------------------------------ error pages
 def permission_denied(request, exception=None):
     return render(request, "403.html", status=403)
+
+
+def page_not_found(request, exception=None):
+    """Custom 404 so a bad URL or ID never shows Django's debug traceback page."""
+    return render(request, "404.html", status=404)
+
+
+def server_error(request):
+    """Custom 500. Kept deliberately simple: no dependence on business data,
+    since this fires when something has already gone wrong."""
+    return render(request, "500.html", status=500)

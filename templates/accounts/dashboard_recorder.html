@@ -4,8 +4,8 @@
 {% include "includes/_welcome.html" with blurb="Landing-site recorder: weigh and log each fisher's catch as boats dock." %}
 <h2 class="h5 mb-3">Your workspace</h2>
 <div class="row g-3">
-  {% include "includes/_module_card.html" with icon="bi-box-seam" title="Record a delivery" text="Log the fisher, boat, species, grade and weight of each landing." %}
-  {% include "includes/_module_card.html" with icon="bi-search" title="Search deliveries" text="Find deliveries by fisher, boat, species or date range." %}
+  {% include "includes/_module_card.html" with icon="bi-box-seam" title="Record a delivery" text="Log the fisher, boat, species, grade and weight of each landing." url=delivery_create_url %}
+  {% include "includes/_module_card.html" with icon="bi-search" title="Search deliveries" text="Find deliveries by fisher, boat, species or date range." url=delivery_list_url %}
   {% include "includes/_module_card.html" with icon="bi-clipboard-data" title="Daily landing summary" text="Print the day's total weight per species and per fisher." %}
 </div>
 <div class="card mt-4">

@@ -78,4 +78,30 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if self.email:
             self.email = self.email.strip().lower()
+        # ISS-02 fix: a Manager needs staff access to maintain master data
+        # (Fisher, Boat, Species, PriceRate) at /admin/ until a dedicated
+        # Manager UI exists (PD2 Remaining Task #1). Any other role, or a
+        # Manager who is demoted, loses staff access automatically. A true
+        # superuser created via createsuperuser is never touched here.
+        if not self.is_superuser:
+            self.is_staff = self.role == self.Role.MANAGER
         super().save(*args, **kwargs)
+        self._sync_master_data_permissions()
+
+    def _sync_master_data_permissions(self):
+        """Give Managers add/change/view/delete on master-data models only
+        (not on User accounts or the audit log), via the admin's own
+        permission system rather than making every Manager a superuser.
+        Revoked automatically if the account is demoted from Manager."""
+        from django.contrib.auth.models import Permission
+
+        perms = Permission.objects.filter(
+            content_type__app_label="deliveries",
+            content_type__model__in=["fisher", "boat", "species", "pricerate"],
+        )
+        if not perms.exists():
+            return  # deliveries app not migrated yet (e.g. during initial setup)
+        if self.role == self.Role.MANAGER:
+            self.user_permissions.add(*perms)
+        else:
+            self.user_permissions.remove(*perms)

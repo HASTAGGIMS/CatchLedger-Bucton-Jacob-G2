@@ -2,7 +2,9 @@ from datetime import date
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models, transaction
+from django.utils import timezone
 
 
 class Fisher(models.Model):
@@ -92,7 +94,8 @@ class PriceRate(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["species", "grade", "effective_date"], name="price_rate_species_grade_date_unique"
-            )
+            ),
+            models.CheckConstraint(condition=models.Q(price_per_kg__gt=0), name="price_rate_price_positive"),
         ]
 
     def __str__(self):
@@ -167,13 +170,18 @@ class Delivery(models.Model):
         return sum((item.amount for item in self.items.all()), 0)
 
     def editable_by(self, user):
-        """BR-07: Recorder may edit only same calendar date it was recorded; Manager anytime."""
+        """BR-07: Recorder may edit only same calendar date it was recorded; Manager anytime.
+
+        ISS-05 fix: compare in the current time zone, not UTC, so a delivery
+        recorded late at night (e.g. 12:00 AM-8:00 AM Manila time) is not
+        wrongly treated as "yesterday" because created_at is stored in UTC.
+        """
         if self.status == self.Status.VOIDED:
             return False
         if user.is_manager:
             return True
         if user.is_recorder:
-            return self.created_at.date() == date.today()
+            return timezone.localtime(self.created_at).date() == timezone.localdate()
         return False
 
 
@@ -186,14 +194,24 @@ class DeliveryItem(models.Model):
     delivery = models.ForeignKey(Delivery, on_delete=models.CASCADE, related_name="items")
     species = models.ForeignKey(Species, on_delete=models.PROTECT, related_name="delivery_items")
     grade = models.CharField(max_length=1, choices=Grade.choices)
-    weight_kg = models.DecimalField(max_digits=8, decimal_places=2)
-    price_per_kg = models.DecimalField(max_digits=8, decimal_places=2, editable=False)
+    weight_kg = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01), MaxValueValidator(5000)],
+    )
+    price_per_kg = models.DecimalField(
+        max_digits=8, decimal_places=2, editable=False, validators=[MinValueValidator(0.01)]
+    )
     amount = models.DecimalField(max_digits=12, decimal_places=2, editable=False)
 
     class Meta:
         db_table = "delivery_item"
         constraints = [
-            models.UniqueConstraint(fields=["delivery", "species", "grade"], name="delivery_item_species_grade_unique")
+            models.UniqueConstraint(fields=["delivery", "species", "grade"], name="delivery_item_species_grade_unique"),
+            models.CheckConstraint(
+                condition=models.Q(weight_kg__gt=0, weight_kg__lte=5000), name="delivery_item_weight_range"
+            ),
+            models.CheckConstraint(condition=models.Q(price_per_kg__gt=0), name="delivery_item_price_positive"),
         ]
 
     def __str__(self):

@@ -1,5 +1,17 @@
-{# Usage: {% include "includes/_module_card.html" with icon="bi-box-seam" title="..." text="..." %} #}
+{# A card for a dashboard "workspace" grid. Pass icon, title, text, and optionally
+   a url variable to make the card a working link instead of a disabled "Coming soon" card. #}
 <div class="col-md-6 col-lg-4">
+  {% if url %}
+  <a href="{{ url }}" class="text-decoration-none text-reset">
+    <div class="card module-card h-100 module-card-active">
+      <div class="card-body">
+        <div class="module-icon"><i class="bi {{ icon }}"></i></div>
+        <h2 class="h6 mt-2">{{ title }}</h2>
+        <p class="small text-muted mb-0">{{ text }}</p>
+      </div>
+    </div>
+  </a>
+  {% else %}
   <div class="card module-card h-100">
     <div class="card-body">
       <div class="module-icon"><i class="bi {{ icon }}"></i></div>
@@ -7,4 +19,5 @@
       <p class="small text-muted mb-0">{{ text }}</p>
     </div>
   </div>
+  {% endif %}
 </div>
