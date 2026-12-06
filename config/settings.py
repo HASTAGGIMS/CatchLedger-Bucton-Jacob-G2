@@ -131,10 +131,19 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # WhiteNoise serves static files directly from gunicorn in production, so no
 # separate static-file host/CDN is needed on a free-tier deploy. Compressed +
-# hashed filenames give far-future cache headers safely.
+# hashed filenames give far-future cache headers safely. The hashed/manifest
+# variant is used only when DEBUG is False: it requires collectstatic to have
+# already run and built staticfiles.json, which local development and the
+# test suite should not be forced to do every time.
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if not DEBUG
+            else "django.contrib.staticfiles.storage.StaticFilesStorage"
+        )
+    },
 }
 
 MEDIA_URL = "media/"
