@@ -29,9 +29,22 @@ if not SECRET_KEY:
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
+# Needed in production because the deployed domain (e.g. Render's
+# *.onrender.com) differs from localhost. Each value needs a scheme, e.g.
+# "https://catchledger-bucton-jacob-g2.onrender.com". Comma-separated.
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+
 if not DEBUG:
     SESSION_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)
     CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)
+    # Render (and most PaaS hosts) terminate HTTPS at a proxy and forward
+    # plain HTTP internally, with this header saying the original request
+    # was HTTPS. Without it, Django thinks every request is insecure and
+    # SECURE_SSL_REDIRECT would redirect in an endless loop.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
 
 # ---------------------------------------------------------------- apps
 INSTALLED_APPS = [
@@ -47,6 +60,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -115,8 +129,21 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# WhiteNoise serves static files directly from gunicorn in production, so no
+# separate static-file host/CDN is needed on a free-tier deploy. Compressed +
+# hashed filenames give far-future cache headers safely.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# NOTE (documented limitation, not a bug): on a free-tier host like Render,
+# the filesystem is ephemeral -- anything written here (profile photos) is
+# lost on every redeploy or restart. Fine for a school project/demo; a real
+# deployment would point this at S3, Supabase Storage, or similar. See the
+# README and the Final SRS for this known limitation.
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
